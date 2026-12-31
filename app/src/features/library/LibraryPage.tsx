@@ -41,6 +41,9 @@ interface LibraryPageProps {
   refreshLibrary: () => Promise<void>;
   refreshDevices: (silent?: boolean) => Promise<void>;
   notify: (level: Toast["level"], message: string) => void;
+  onImportEpubs: () => Promise<void>;
+  onImportCalibre: () => Promise<void>;
+  onOpenGuide: () => void;
 }
 
 const EMPTY_DRAFT: BookDraftState = {
@@ -66,6 +69,9 @@ export function LibraryPage({
   refreshLibrary,
   refreshDevices,
   notify,
+  onImportEpubs,
+  onImportCalibre,
+  onOpenGuide,
 }: LibraryPageProps) {
   const [viewMode, setViewMode] = useState<ViewMode>("table");
   const [collectionFilter, setCollectionFilter] = useState<string>("All");
@@ -331,42 +337,6 @@ export function LibraryPage({
       draft.percent !== selectedBook.percentRead
     );
   }, [selectedBook, draft]);
-
-  const handleImportEpubs = async () => {
-    setBusy(true);
-    try {
-      const paths = await systemApi.pickFiles("Add EPUB files", "EPUB books", ["epub"], true);
-      if (!paths || paths.length === 0) return;
-      const res = await libraryApi.importEpubs(paths);
-      await refreshLibrary();
-      notify(
-        res.errors.length > 0 ? "warn" : "ok",
-        `Added ${res.imported} EPUB${res.imported === 1 ? "" : "s"}${res.skipped ? `, ${res.skipped} skipped` : ""}`,
-      );
-    } catch (err) {
-      notify("err", extractErrorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleImportCalibre = async () => {
-    setBusy(true);
-    try {
-      const dir = await systemApi.pickFolder("Select Calibre library folder");
-      if (!dir) return;
-      const res = await libraryApi.importFromCalibre(dir);
-      await refreshLibrary();
-      notify(
-        res.errors.length > 0 ? "warn" : "ok",
-        `Imported ${res.imported} from Calibre${res.skipped ? `, ${res.skipped} skipped` : ""}`,
-      );
-    } catch (err) {
-      notify("err", extractErrorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const handleCreateCollection = async () => {
     const trimmed = newCollectionName.trim();
@@ -696,7 +666,7 @@ export function LibraryPage({
             <button
               type="button"
               disabled={busy}
-              onClick={() => void handleImportEpubs()}
+              onClick={() => void onImportEpubs()}
               className="btn-primary flex h-8 items-center gap-1.5 px-3 text-[12px] font-medium whitespace-nowrap cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -705,7 +675,7 @@ export function LibraryPage({
             <button
               type="button"
               disabled={busy}
-              onClick={() => void handleImportCalibre()}
+              onClick={() => void onImportCalibre()}
               className="flex h-8 items-center gap-1.5 border border-[var(--line-soft)] bg-[var(--surface)] px-2.5 text-[12px] font-medium whitespace-nowrap hover:border-[var(--line)] cursor-pointer"
             >
               <FolderInput className="h-3.5 w-3.5" />
@@ -940,35 +910,74 @@ export function LibraryPage({
 
         <div className="min-h-0 flex-1 overflow-auto bg-[var(--surface)]">
           {filteredBooks.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-              <p className="text-[13px] text-[var(--ink-muted)]">
-                {books.length === 0
-                  ? "Your library is empty — drag EPUB files here or click Add EPUB"
-                  : collectionFilter !== "All"
+            books.length === 0 ? (
+              <div className="flex h-full items-center justify-center p-8">
+                <div className="w-full max-w-[520px] border border-[var(--line-soft)] bg-[var(--surface-alt)] p-6 text-left">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-block h-1.5 w-1.5 bg-[var(--accent)]" aria-hidden="true" />
+                    <span className="mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+                      QUICK START
+                    </span>
+                  </div>
+                  <h2 className="mt-2 text-[17px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
+                    Your library is empty
+                  </h2>
+                  <div className="mt-4 divide-y divide-[var(--line-row)] border border-[var(--line-row)] bg-[var(--surface)]">
+                    <div className="flex items-baseline gap-3 px-3.5 py-2.5 text-[12px]">
+                      <span className="mono text-[11px] font-semibold text-[var(--accent)]">01</span>
+                      <span className="text-[var(--ink-2)]">
+                        Add EPUB files, drag &amp; drop them here, or import from Calibre (read-only).
+                      </span>
+                    </div>
+                    <div className="flex items-baseline gap-3 px-3.5 py-2.5 text-[12px]">
+                      <span className="mono text-[11px] font-semibold text-[var(--accent)]">02</span>
+                      <span className="text-[var(--ink-2)]">
+                        Connect an e-reader over USB or start Wi-Fi Sync in the Devices tab.
+                      </span>
+                    </div>
+                    <div className="flex items-baseline gap-3 px-3.5 py-2.5 text-[12px]">
+                      <span className="mono text-[11px] font-semibold text-[var(--accent)]">03</span>
+                      <span className="text-[var(--ink-2)]">
+                        Mirror your library and portable CSV catalog from the Backup tab anytime.
+                      </span>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void onImportEpubs()}
+                      className="btn-primary h-8 px-3.5 text-[12px] font-medium cursor-pointer"
+                    >
+                      + Add EPUB
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void onImportCalibre()}
+                      className="h-8 border border-[var(--line-soft)] bg-[var(--surface)] px-3.5 text-[12px] font-medium hover:border-[var(--line)] cursor-pointer"
+                    >
+                      Import from Calibre
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onOpenGuide}
+                      className="ml-auto text-[12px] text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+                    >
+                      Quick guide
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
+                <p className="text-[13px] text-[var(--ink-muted)]">
+                  {collectionFilter !== "All"
                     ? `No books in "${collectionFilter}" yet`
                     : "No matching books"}
-              </p>
-              {books.length === 0 && (
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void handleImportEpubs()}
-                    className="btn-primary h-8 px-3.5 text-[12px] font-medium cursor-pointer"
-                  >
-                    + Add EPUB
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void handleImportCalibre()}
-                    className="h-8 border border-[var(--line-soft)] bg-[var(--surface)] px-3.5 text-[12px] font-medium hover:border-[var(--line)] cursor-pointer"
-                  >
-                    Import from Calibre
-                  </button>
-                </div>
-              )}
-            </div>
+                </p>
+              </div>
+            )
           ) : viewMode === "table" ? (
             <BookTable
               books={filteredBooks}

@@ -1,4 +1,4 @@
-import { Moon, Sun } from "lucide-react";
+import { HelpCircle, Moon, Sun } from "lucide-react";
 import { ProfileSwitcher } from "../../../features/profiles/components/ProfileSwitcher";
 import type { NavTab } from "../../types/common";
 
@@ -11,6 +11,7 @@ interface AppHeaderProps {
   busy: boolean;
   theme: "light" | "dark";
   onToggleTheme: () => void;
+  onOpenGuide: () => void;
   statusLabel: string;
   statusHealthy: "ok" | "err" | "off";
   onStatusClick: () => void;
@@ -36,6 +37,7 @@ export function AppHeader({
   busy,
   theme,
   onToggleTheme,
+  onOpenGuide,
   statusLabel,
   statusHealthy,
   onStatusClick,
@@ -87,6 +89,16 @@ export function AppHeader({
       </div>
 
       <div className="flex items-stretch">
+        <button
+          type="button"
+          onClick={onOpenGuide}
+          aria-label="Quick guide"
+          title="Quick guide"
+          className="flex w-10 items-center justify-center border-l border-[var(--line-soft)] text-[var(--ink-2)] hover:bg-[var(--row-hover)] hover:text-[var(--ink)] cursor-pointer"
+        >
+          <HelpCircle className="h-3.5 w-3.5" />
+        </button>
+
         <button
           type="button"
           onClick={onToggleTheme}

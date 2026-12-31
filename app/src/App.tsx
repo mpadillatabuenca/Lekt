@@ -8,7 +8,13 @@ import { HighlightsPage } from "./features/highlights/HighlightsPage";
 import { libraryApi } from "./features/library/api";
 import { LibraryPage } from "./features/library/LibraryPage";
 import type { LibraryResponse } from "./features/library/types";
+import { OnboardingModal } from "./features/onboarding/components/OnboardingModal";
+import {
+  ONBOARDING_STORAGE_KEY,
+  shouldAutoOpenOnboarding,
+} from "./features/onboarding/state";
 import { profilesApi } from "./features/profiles/api";
+import { systemApi } from "./features/system/api";
 import { AppHeader } from "./shared/components/layout/AppHeader";
 import { DragDropOverlay } from "./shared/components/ui/DragDropOverlay";
 import { ToastBanner } from "./shared/components/ui/ToastBanner";
@@ -22,6 +28,13 @@ export function App() {
   const [wifiStatus, setWifiStatus] = useState<WifiServerStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState<boolean>(() => {
+    try {
+      return shouldAutoOpenOnboarding(localStorage.getItem(ONBOARDING_STORAGE_KEY));
+    } catch {
+      return false;
+    }
+  });
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     try {
       return localStorage.getItem("lekt-theme") === "dark" ? "dark" : "light";
@@ -58,6 +71,53 @@ export function App() {
       notify("err", extractErrorMessage(err));
     }
   }, [notify]);
+
+  const handleCloseOnboarding = useCallback(() => {
+    setOnboardingOpen(false);
+    try {
+      localStorage.setItem(ONBOARDING_STORAGE_KEY, "1");
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleImportEpubs = useCallback(async () => {
+    setBusy(true);
+    try {
+      const paths = await systemApi.pickFiles("Add EPUB files", "EPUB books", ["epub"], true);
+      if (!paths || paths.length === 0) return;
+      const res = await libraryApi.importEpubs(paths);
+      await refreshLibrary();
+      setTab("library");
+      notify(
+        res.errors.length > 0 ? "warn" : "ok",
+        `Added ${res.imported} EPUB${res.imported === 1 ? "" : "s"}${res.skipped ? `, ${res.skipped} skipped` : ""}`,
+      );
+    } catch (err) {
+      notify("err", extractErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }, [notify, refreshLibrary]);
+
+  const handleImportCalibre = useCallback(async () => {
+    setBusy(true);
+    try {
+      const dir = await systemApi.pickFolder("Select Calibre library folder");
+      if (!dir) return;
+      const res = await libraryApi.importFromCalibre(dir);
+      await refreshLibrary();
+      setTab("library");
+      notify(
+        res.errors.length > 0 ? "warn" : "ok",
+        `Imported ${res.imported} from Calibre${res.skipped ? `, ${res.skipped} skipped` : ""}`,
+      );
+    } catch (err) {
+      notify("err", extractErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }, [notify, refreshLibrary]);
 
   const refreshDevices = useCallback(
     async (silent = false) => {
@@ -218,6 +278,7 @@ export function App() {
         busy={busy}
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
+        onOpenGuide={() => setOnboardingOpen(true)}
         statusLabel={statusLabel}
         statusHealthy={statusHealthy}
         onStatusClick={() => {
@@ -240,6 +301,9 @@ export function App() {
             refreshLibrary={refreshLibrary}
             refreshDevices={refreshDevices}
             notify={notify}
+            onImportEpubs={handleImportEpubs}
+            onImportCalibre={handleImportCalibre}
+            onOpenGuide={() => setOnboardingOpen(true)}
           />
         )}
         {tab === "devices" && (
@@ -270,6 +334,16 @@ export function App() {
 
         {dragOver && <DragDropOverlay />}
       </main>
+
+      <OnboardingModal
+        open={onboardingOpen}
+        bookCount={library?.books.length ?? 0}
+        activeProfile={library?.activeProfile ?? "Default"}
+        busy={busy}
+        onClose={handleCloseOnboarding}
+        onImportEpubs={handleImportEpubs}
+        onImportCalibre={handleImportCalibre}
+      />
 
       {toast && <ToastBanner toast={toast} onDismiss={() => setToast(null)} />}
     </div>

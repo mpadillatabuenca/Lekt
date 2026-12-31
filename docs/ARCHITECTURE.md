@@ -80,8 +80,10 @@ lekt/
     ├── tests/                            # Pure frontend unit tests (node --test)
     │   ├── errors.test.ts
     │   ├── format.test.ts
+    │   ├── layout.test.ts
     │   ├── library_filters.test.ts
-    │   └── highlights_formatters.test.ts
+    │   ├── highlights_formatters.test.ts
+    │   └── onboarding.test.ts
     ├── src/                              # Frontend (React 18 + TS + Tailwind v4)
     │   ├── main.tsx
     │   ├── App.tsx                       # Thin shell: header, drag-drop, tab router, toast
@@ -90,13 +92,16 @@ lekt/
     │   │   ├── lib/
     │   │   │   ├── errors.ts             # Dependency-free CommandError & extractErrorMessage
     │   │   │   ├── tauri.ts              # Typed invokeCommand<T>() wrapper
-    │   │   │   └── format.ts             # formatBytes, formatShortDate, formatReadingTime, formatSeriesLabel
+    │   │   │   ├── format.ts             # formatBytes, formatShortDate, formatReadingTime, formatSeriesLabel
+    │   │   │   └── layout.ts             # Pane & table column bounds and resize helpers
+    │   │   ├── hooks/useResizable.ts     # Persisted drag/keyboard resize hook
     │   │   ├── types/common.ts           # NavTab, Toast, ImportResult
     │   │   └── components/
     │   │       ├── layout/AppHeader.tsx  # Single 44px Swiss header
-    │   │       └── ui/{ToastBanner,DragDropOverlay}.tsx
+    │   │       └── ui/{ToastBanner,DragDropOverlay,ResizeHandle}.tsx
     │   └── features/                     # Vertical slices (Frontend)
     │       ├── system/api.ts             # pickFiles, pickFolder, openFolder
+    │       ├── onboarding/               # state.ts, components/OnboardingModal.tsx
     │       ├── profiles/                 # types, api, components/ProfileSwitcher.tsx
     │       ├── library/                  # types, api, filters.ts, LibraryPage.tsx,
     │       │                             #   components/{CollectionsSidebar,BookTable,BookCoverGrid,BookInspector}.tsx
